@@ -1,0 +1,57 @@
+graph TD
+    %% User Personas
+    Admin["🧑‍💻 DevOps/Admin"]
+    Dev["👨‍💻 Developer"]
+
+    %% Client / Frontend
+    subgraph Client ["🖥️ Client Tier"]
+        Browser["🌐 Web Browser"]
+        DashboardUI["📊 Control Panel UI<br/>(HTML/CSS/JS)"]
+        Browser --> DashboardUI
+    end
+
+    %% Backend Server
+    subgraph Backend ["⚙️ Application Tier"]
+        NodeServer["🚀 Node.js Express API<br/>(Port 3000)"]
+        DashboardUI -- "HTTP/REST Requests" --> NodeServer
+    end
+
+    %% Managed Infrastructure
+    subgraph Infrastructure ["🏗️ Managed Infrastructure"]
+        DockerDaemon["🐳 Docker Engine<br/>(Local Socket)"]
+        K8sCluster["☸️ Kubernetes Cluster<br/>(kubectl)"]
+        
+        NodeServer -- "Container Management" --> DockerDaemon
+        NodeServer -- "Resource Management" --> K8sCluster
+        
+        DockerDaemon --> RunningContainers["📦 Docker Containers"]
+        K8sCluster --> K8sPods["Pods & Deployments"]
+    end
+
+    %% CI/CD and IaC
+    subgraph DevOpsPipeline ["🔄 CI/CD & IaC Pipeline"]
+        GitRepo["🐙 Git Repository"]
+        JenkinsCI["🛠️ Jenkins CI/CD"]
+        TerraformIaC["☁️ Terraform"]
+        AWSCloud["☁️ AWS EC2 Infrastructure"]
+        
+        Dev -- "Commits Code" --> GitRepo
+        GitRepo -- "Triggers Pipeline" --> JenkinsCI
+        JenkinsCI -- "Builds & Pushes" --> DockerRegistry["📦 Docker Image (Alpine)"]
+        JenkinsCI -- "Deploys to" --> K8sCluster
+        
+        Dev -- "Applies Config" --> TerraformIaC
+        TerraformIaC -- "Provisions" --> AWSCloud
+        AWSCloud -. "Hosts" .-> K8sCluster
+    end
+    
+    Admin -- "Accesses" --> Browser
+    
+    classDef primary fill:#1e3a8a,stroke:#60a5fa,stroke-width:2px,color:#fff;
+    classDef secondary fill:#065f46,stroke:#34d399,stroke-width:2px,color:#fff;
+    classDef tertiary fill:#7c2d12,stroke:#fb923c,stroke-width:2px,color:#fff;
+    classDef default fill:#1f2937,stroke:#9ca3af,stroke-width:1px,color:#e5e7eb;
+    
+    class DashboardUI,NodeServer primary;
+    class DockerDaemon,K8sCluster,RunningContainers,K8sPods secondary;
+    class JenkinsCI,TerraformIaC,AWSCloud tertiary;

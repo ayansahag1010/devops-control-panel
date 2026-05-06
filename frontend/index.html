@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Lightweight DevOps Control Panel for Docker and Kubernetes management">
+  <title>DevOps Control Panel</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon"><i class="ph-duotone ph-terminal-window"></i></div>
+        <div>
+          <h1>DevOps Panel</h1>
+          <span>Control Center</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-nav-label">Main</div>
+        <button class="nav-item active" data-view="dashboard" id="nav-dashboard">
+          <span class="icon"><i class="ph-duotone ph-squares-four"></i></span> Dashboard
+        </button>
+        <button class="nav-item" data-view="containers" id="nav-containers">
+          <span class="icon"><i class="ph-duotone ph-cube"></i></span> Containers
+        </button>
+        <button class="nav-item" data-view="kubernetes" id="nav-kubernetes">
+          <span class="icon"><i class="ph-duotone ph-graph"></i></span> Kubernetes
+        </button>
+        <div class="sidebar-nav-label">Monitoring</div>
+        <button class="nav-item" data-view="logs" id="nav-logs">
+          <span class="icon"><i class="ph-duotone ph-scroll"></i></span> Logs
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 id="page-title">Dashboard</h2>
+        </div>
+        <div class="topbar-right">
+          <div class="system-status" id="system-status">
+            <span class="status-dot"></span>
+            <span>System Online</span>
+          </div>
+          <button class="btn-refresh" id="btn-refresh" onclick="refreshAll()">
+            <span class="refresh-icon"><i class="ph-duotone ph-arrows-clockwise"></i></span> Refresh
+          </button>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <div class="content">
+
+        <!-- ═══ Dashboard View ═══ -->
+        <div class="view-panel active" id="view-dashboard">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Containers</span>
+                <div class="stat-icon"><i class="ph-duotone ph-cube"></i></div>
+              </div>
+              <div class="stat-value" id="stat-containers">—</div>
+              <div class="stat-change" id="stat-containers-running"><i class="ph-duotone ph-spinner-gap ph-spin"></i> Loading...</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">K8s Pods</span>
+                <div class="stat-icon"><i class="ph-duotone ph-graph"></i></div>
+              </div>
+              <div class="stat-value" id="stat-pods">—</div>
+              <div class="stat-change" id="stat-pods-running"><i class="ph-duotone ph-spinner-gap ph-spin"></i> Loading...</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Deployments</span>
+                <div class="stat-icon"><i class="ph-duotone ph-rocket-launch"></i></div>
+              </div>
+              <div class="stat-value" id="stat-deployments">—</div>
+              <div class="stat-change" id="stat-deployments-info"><i class="ph-duotone ph-spinner-gap ph-spin"></i> Loading...</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-header">
+                <span class="stat-label">Uptime</span>
+                <div class="stat-icon"><i class="ph-duotone ph-clock"></i></div>
+              </div>
+              <div class="stat-value" id="stat-uptime">—</div>
+              <div class="stat-change"><i class="ph-duotone ph-check-circle"></i> Server running</div>
+            </div>
+          </div>
+
+          <div class="data-card">
+            <div class="data-card-header">
+              <h3><i class="ph-duotone ph-heartbeat"></i> Health Check & Auto-Fix</h3>
+              <div class="action-group">
+                <button class="btn-primary" id="btn-run-health" onclick="runHealthCheck()"><i class="ph-duotone ph-stethoscope"></i> Run Health Check</button>
+                <button class="btn-action btn-danger" id="btn-auto-fix" onclick="runAutoFix()" disabled><i class="ph-duotone ph-wrench"></i> Auto Fix Issues</button>
+              </div>
+            </div>
+            <div id="health-results" style="padding: 16px; font-size: 14px; color: #a1a1aa;">
+              <p>Click "Run Health Check" to scan your Docker and Kubernetes environments for issues.</p>
+            </div>
+          </div>
+
+          <div class="data-card">
+            <div class="data-card-header">
+              <h3><i class="ph-duotone ph-clock-counter-clockwise"></i> Recent Containers</h3>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Name</th><th>Image</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="dashboard-containers-table"><tr><td colspan="4" class="empty-state"><div class="empty-icon"><i class="ph-duotone ph-spinner-gap ph-spin"></i></div><p>Loading...</p></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ═══ Containers View ═══ -->
+        <div class="view-panel" id="view-containers">
+          <div class="data-card">
+            <div class="data-card-header">
+              <h3><i class="ph-duotone ph-cube"></i> Docker Containers</h3>
+              <button class="btn-primary" onclick="loadContainers()"><i class="ph-duotone ph-arrows-clockwise"></i> Refresh</button>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>ID</th><th>Name</th><th>Image</th><th>Status</th><th>Ports</th><th>Actions</th></tr></thead>
+              <tbody id="containers-table"><tr><td colspan="6" class="empty-state"><div class="empty-icon"><i class="ph-duotone ph-spinner-gap ph-spin"></i></div><p>Loading containers...</p></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ═══ Kubernetes View ═══ -->
+        <div class="view-panel" id="view-kubernetes">
+          <div class="data-card">
+            <div class="data-card-header">
+              <h3><i class="ph-duotone ph-graph"></i> Kubernetes Pods</h3>
+              <button class="btn-primary" onclick="loadPods()"><i class="ph-duotone ph-arrows-clockwise"></i> Refresh</button>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Name</th><th>Namespace</th><th>Status</th><th>Ready</th><th>Restarts</th><th>Actions</th></tr></thead>
+              <tbody id="pods-table"><tr><td colspan="6" class="empty-state"><div class="empty-icon"><i class="ph-duotone ph-spinner-gap ph-spin"></i></div><p>Loading pods...</p></td></tr></tbody>
+            </table>
+          </div>
+
+          <div class="data-card">
+            <div class="data-card-header">
+              <h3><i class="ph-duotone ph-rocket-launch"></i> Deployments</h3>
+              <button class="btn-primary" onclick="openScaleModal()"><i class="ph-duotone ph-arrows-down-up"></i> Scale Deployment</button>
+            </div>
+            <table class="data-table">
+              <thead><tr><th>Name</th><th>Namespace</th><th>Replicas</th><th>Ready</th><th>Actions</th></tr></thead>
+              <tbody id="deployments-table"><tr><td colspan="5" class="empty-state"><div class="empty-icon"><i class="ph-duotone ph-spinner-gap ph-spin"></i></div><p>Loading deployments...</p></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ═══ Logs View ═══ -->
+        <div class="view-panel" id="view-logs">
+          <div class="data-card">
+            <div class="data-card-header">
+              <h3><i class="ph-duotone ph-terminal"></i> Command Output Log</h3>
+              <button class="btn-action" onclick="clearLogs()"><i class="ph-duotone ph-trash"></i> Clear Logs</button>
+            </div>
+            <div class="log-panel" id="log-panel">
+              <div class="log-entry log-info"><span class="log-time">[System]</span>DevOps Control Panel initialized. Waiting for commands...</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Scale Modal -->
+  <div class="modal-overlay" id="scale-modal">
+    <div class="modal">
+      <h3><i class="ph-duotone ph-sliders-horizontal"></i> Scale Deployment</h3>
+      <div class="form-group">
+        <label for="scale-deployment">Deployment Name</label>
+        <input type="text" id="scale-deployment" placeholder="e.g. my-app">
+      </div>
+      <div class="form-group">
+        <label for="scale-namespace">Namespace</label>
+        <input type="text" id="scale-namespace" placeholder="default" value="default">
+      </div>
+      <div class="form-group">
+        <label for="scale-replicas">Replicas</label>
+        <input type="number" id="scale-replicas" min="0" max="50" value="1">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeScaleModal()">Cancel</button>
+        <button class="btn-primary" onclick="scaleDeployment()"><i class="ph-duotone ph-check"></i> Scale</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

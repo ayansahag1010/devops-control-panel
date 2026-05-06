@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devops-panel
+  labels:
+    app: devops-panel
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: devops-panel
+  template:
+    metadata:
+      labels:
+        app: devops-panel
+    spec:
+      containers:
+        - name: devops-panel
+          image: devops-panel:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "100m"
+          env:
+            - name: PORT
+              value: "3000"
+            - name: NODE_ENV
+              value: "production"
+          livenessProbe:
+            httpGet:
+              path: /api/system/info
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/system/info
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
